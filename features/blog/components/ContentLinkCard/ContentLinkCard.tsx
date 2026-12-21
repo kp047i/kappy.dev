@@ -18,11 +18,22 @@ function extractMetaContent(html: string, property: string) {
   return undefined;
 }
 
-export async function ContentLinkCard({ url }: { url: string }) {
-  const html = await fetch(url).then((res) => res.text());
+export async function ContentLinkCard({
+  url,
+  fallbackTitle,
+}: {
+  url: string;
+  fallbackTitle?: string;
+}) {
+  const html = await fetch(url)
+    .then((res) => (res.ok ? res.text() : ""))
+    .catch((error) => {
+      if (!fallbackTitle) throw error;
+      return "";
+    });
 
   const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i);
-  const title = titleMatch?.[1]?.trim();
+  const title = titleMatch?.[1]?.trim() || fallbackTitle;
 
   const imageRaw =
     extractMetaContent(html, "og:image") ??
@@ -37,7 +48,7 @@ export async function ContentLinkCard({ url }: { url: string }) {
 
   const shortUrl = new URL(url).hostname;
 
-  if (!title || !image) {
+  if (!title || (!image && !fallbackTitle)) {
     return null;
   }
 
@@ -59,15 +70,17 @@ export async function ContentLinkCard({ url }: { url: string }) {
           {shortUrl}
         </p>
       </div>
-      <div className="relative h-40 w-full shrink-0 overflow-hidden md:h-auto md:w-52">
-        <Image
-          src={image}
-          alt={title}
-          fill
-          sizes="(min-width: 768px) 208px, 100vw"
-          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-        />
-      </div>
+      {image && (
+        <div className="relative h-40 w-full shrink-0 overflow-hidden md:h-auto md:w-52">
+          <Image
+            src={image}
+            alt={title}
+            fill
+            sizes="(min-width: 768px) 208px, 100vw"
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+          />
+        </div>
+      )}
     </a>
   );
 }
